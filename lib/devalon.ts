@@ -21,6 +21,10 @@ export const devalonSignalMeta = {
   // from the article/section ViewContent events we emit explicitly — the SDK
   // assigns each emit its own event_id, so they are reported independently.
   auto_view_content: true,
+  // 2.0.2: hashed fields from a successful Lead are reused on later
+  // ViewContent events via the host-only `_dv_ud` cookie, improving Event
+  // Match Quality without sending raw PII or changing our event payloads.
+  remember_user_data: true,
 } satisfies devalon_signal_meta;
 
 /**

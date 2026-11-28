@@ -2,7 +2,7 @@
 
 Meta tracking goes through `signal.meta.emit()` and Google tracking through
 `signal.google.emit()` from `@devalon.dev/credits/signals`
-(`@devalon.dev/credits@2.0.1`). `signal` is a namespace object; the two emitters
+(`@devalon.dev/credits@2.0.2`). `signal` is a namespace object; the two emitters
 are independent and names/params are never translated between them. There is no
 Graph API code in this repository: the package forwards every Meta event to
 `signal.devalon.dev/{pixel_id}/signals` via `fetch(..., keepalive: true)`, with
@@ -30,6 +30,23 @@ separate conversions. Note that the automatic event's CAPI copy is a best-effort
 has no retry queue; on statically rendered hard loads the browser Pixel still
 fires, while the CAPI copy may be absent until a token is available.
 
+Since 2.0.2 the SDK also remembers hashed matching fields in a host-only
+`_dv_ud` cookie (`Path=/`, 90 days, `SameSite=Lax`, `Secure` on HTTPS). Only
+64-character SHA-256 values are stored — raw email, phone and names never are;
+`leadId` is raw per Meta's requirement and is not persisted. Corrupt or non-hex
+values are ignored. Our forms hash email/phone/name in the browser before
+passing `userData` to `Lead`, so a successful submit seeds the cookie and later
+automatic, section and article `ViewContent` events reuse those fields in both
+the CAPI `user_data` envelope and Pixel Advanced Matching. This raises Event
+Match Quality on anonymous traffic without any extra event payload code. A
+per-call `userData` always wins over remembered fields, and an in-memory copy
+keeps the current page matching even if the cookie is blocked. Opt out with
+`remember_user_data: false`; `clear_remembered_user_data()` clears both cookie
+and memory on logout or consent withdrawal. The SDK also exports
+`remember_user_data()`, `read_remembered_user_data()` and `MATCH_DATA_COOKIE`
+for apps that want to seed or inspect the cookie themselves — we do not use
+them; matching data is captured only on a successful form submit.
+
 Since 1.1.6 the same `<DevalonSignal>` loader also injects Google Tag Manager
 (`google={devalonSignalGoogle}`, container `GTM-WLJ5FB72` in `lib/devalon.ts`).
 Since 1.1.7 the container is bound to a private, read-only layer; in 2.0.0 it
@@ -42,7 +59,8 @@ older long globals (`__DEVALON_GTM_DATA_LAYER`, `__DEVALON_SIGNAL_*`) are gone
 in 2.0.0; config now uses opaque read-only `__DS_M_*` / `__DS_G_*` keys. Since
 2.0.1 the Meta bridge also publishes `__DS_M_AVC` (the serialized
 `auto_view_content`) and a writable `__DS_M_AVC_STATE` guard that stops the
-automatic event from firing twice on one hard load. Only this Devalon container
+automatic event from firing twice on one hard load; 2.0.2 adds `__DS_M_RUD`
+for the `remember_user_data` flag. Only this Devalon container
 is configured through `devalonSignalGoogle`; the customer container below is
 left untouched.
 
@@ -54,7 +72,8 @@ configure triggers separately in each container's GTM workspace.
  Loader: `<DevalonSignal meta={devalonSignalMeta} google={devalonSignalGoogle} />`
  in `app/[locale]/layout.tsx`.
  Config: `lib/devalon.ts` — pixel ID, `autoConfig: false`,
- `auto_view_content: true`, Devalon GTM ID, and `logs: devalonLogs`. Since 2.0.0
+ `auto_view_content: true`, `remember_user_data: true`, Devalon GTM ID, and
+ `logs: devalonLogs`. Since 2.0.0
  `logs` replaces `debug`; it is `true` only when
  `NODE_ENV === "development"` (via the shared `devalonLogs` flag) and `false`
  in production and every other environment.
@@ -137,7 +156,9 @@ rather than sent under a trigger name that does not exist.
 - `Lead` fires after a successful API response, never on button click or error.
 - Email, phone and name are hashed in the browser with `hash_meta_user_data()`
   (Web Crypto); raw PII never leaves the browser. If hashing fails, the
-  conversion is still sent without matching data.
+  conversion is still sent without matching data. Since 2.0.2 those values are
+  also persisted in `_dv_ud` as hashes and reused on later events; the stored
+  cookie never contains raw PII.
 - Local Moldovan numbers (`07x…`) are converted to `+373…` before hashing —
   Devalon strips leading zeros, so without the country code Meta could not match
   them. The raw number in our own API payload is unchanged.
@@ -219,3 +240,6 @@ requests, but it is abuse reduction, **not** authentication of individual events
 10. A form submit / CTA click pushes `generate_lead` / `phone_click` into
    `__DS_G_DL` (no `user_data`, no `event_id`), while the legacy container still
    receives `lead_form_submit` / `phone_click` via `dataLayer`.
+11. After a successful form submit, the `_dv_ud` cookie contains only 64-hex
+    hashes (no raw email/phone/name), and a later section `ViewContent` POST
+    carries the same `user_data` as the `Lead` event.
