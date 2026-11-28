@@ -33,7 +33,13 @@ function Technology() {
   ));
 
   return (
-    <Container id="technology" bgColor="grey" height="screen">
+    <Container
+      id="technology"
+      data-section-view="technology"
+      data-section-title={t("title")}
+      bgColor="grey"
+      height="screen"
+    >
       <div className="flex min-h-screen-safe flex-col justify-center py-[50px] sm:py-[40px] md:py-[44px] lg:py-[48px] xl:py-[56px] 2xl:py-[64px] max-[390px]:py-8">
         <div className="flex flex-col gap-5 lg:flex-row lg:gap-12 xl:gap-16">
           {/* Left side (desktop) / interleaved (mobile) */}

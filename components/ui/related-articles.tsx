@@ -19,7 +19,12 @@ export async function RelatedArticles({
   const posts = blogPosts.filter((post) => post.path !== currentPath).slice(0, 3);
 
   return (
-    <Container bgColor="white" height="auto">
+    <Container
+      data-section-view="related-articles"
+      data-section-title={t("relatedTitle")}
+      bgColor="white"
+      height="auto"
+    >
       <section className="pb-16 sm:pb-20 lg:pb-24">
         <h2 className="mb-6 font-gilroy text-[24px] leading-[1.1] font-bold text-black sm:text-[28px] lg:text-[32px]">
           {t("relatedTitle")}

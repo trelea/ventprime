@@ -35,6 +35,8 @@ function Hero() {
   return (
     <Container
       id="home"
+      data-section-view="home"
+      data-section-title={t("title")}
       bgColor="white"
       height="screen"
       className="relative isolate"

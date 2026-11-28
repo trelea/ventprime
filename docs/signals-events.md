@@ -2,7 +2,7 @@
 
 Meta tracking goes through `signal.meta.emit()` and Google tracking through
 `signal.google.emit()` from `@devalon.dev/credits/signals`
-(`@devalon.dev/credits@2.0.0`). `signal` is a namespace object; the two emitters
+(`@devalon.dev/credits@2.0.1`). `signal` is a namespace object; the two emitters
 are independent and names/params are never translated between them. There is no
 Graph API code in this repository: the package forwards every Meta event to
 `signal.devalon.dev/{pixel_id}/signals` via `fetch(..., keepalive: true)`, with
@@ -14,10 +14,24 @@ layer — no collector, no `event_id`, no `user_data`.
 Since 1.1.4 the SDK also reads `fbclid` from the URL, validates it, persists it
 in a first-party `_fbc` cookie (90 days, `SameSite=Lax`, `Secure` on HTTPS) and
 adds `fbc` to every payload. An existing cookie is reused and is not rewritten
-unless the click ID actually changes; no application code is involved.
+unless the click ID actually changes; no application code is involved. Since
+2.0.1 the inline Pixel bootstrap captures the click ID on a hard load even when
+no event fires on the landing page, so a later click on an ad still attributes
+correctly.
+
+Since 2.0.1 `meta` also accepts `auto_view_content` (`true` by default, an object
+sent verbatim, or `false` to disable). The default fires one page-level
+`ViewContent` on a hard load, deriving `content_name` from `document.title` and
+`content_ids` from the last path segment; client-side navigations do not re-fire
+it. It is intentionally left enabled here alongside our explicit article/section
+events — the SDK gives every emit its own `event_id`, so they are reported as
+separate conversions. Note that the automatic event's CAPI copy is a best-effort
+`keepalive` POST made by the inline script with the JWT from the SSR bridge and
+has no retry queue; on statically rendered hard loads the browser Pixel still
+fires, while the CAPI copy may be absent until a token is available.
 
 Since 1.1.6 the same `<DevalonSignal>` loader also injects Google Tag Manager
-(`google={devalonSignalGoogle}`, container `GTM-MZCPTKMG` in `lib/devalon.ts`).
+(`google={devalonSignalGoogle}`, container `GTM-WLJ5FB72` in `lib/devalon.ts`).
 Since 1.1.7 the container is bound to a private, read-only layer; in 2.0.0 it
 is `__DS_G_DL` (exported as `DEVALON_GOOGLE_DATA_LAYER`,
 `gtm.js?id=…&l=__DS_G_DL`). It does
@@ -25,7 +39,12 @@ not declare `gtag` and does not touch `window.dataLayer`. `signal.google.emit()`
 pushes `{ ...params, event }` there, with the event name used verbatim as the
 GTM Custom Event trigger. A CSP `nonce` applies to both script tags. The SDK's
 older long globals (`__DEVALON_GTM_DATA_LAYER`, `__DEVALON_SIGNAL_*`) are gone
-in 2.0.0; config now uses opaque read-only `__DS_M_*` / `__DS_G_*` keys.
+in 2.0.0; config now uses opaque read-only `__DS_M_*` / `__DS_G_*` keys. Since
+2.0.1 the Meta bridge also publishes `__DS_M_AVC` (the serialized
+`auto_view_content`) and a writable `__DS_M_AVC_STATE` guard that stops the
+automatic event from firing twice on one hard load. Only this Devalon container
+is configured through `devalonSignalGoogle`; the customer container below is
+left untouched.
 
 The pre-existing `GTM-5T8B6F5N` snippet in `<head>` is kept alongside it and
 still uses `window.dataLayer`, so `phone_click` and `lead_form_submit` from
@@ -34,8 +53,9 @@ configure triggers separately in each container's GTM workspace.
 
  Loader: `<DevalonSignal meta={devalonSignalMeta} google={devalonSignalGoogle} />`
  in `app/[locale]/layout.tsx`.
- Config: `lib/devalon.ts` — pixel ID, `autoConfig: false`, GTM ID, and
- `logs: devalonLogs`. Since 2.0.0 `logs` replaces `debug`; it is `true` only when
+ Config: `lib/devalon.ts` — pixel ID, `autoConfig: false`,
+ `auto_view_content: true`, Devalon GTM ID, and `logs: devalonLogs`. Since 2.0.0
+ `logs` replaces `debug`; it is `true` only when
  `NODE_ENV === "development"` (via the shared `devalonLogs` flag) and `false`
  in production and every other environment.
  Helpers: `lib/signals/events.ts` (`useSignals()` adds the active `locale` to
@@ -49,9 +69,41 @@ configure triggers separately in each container's GTM workspace.
 | --- | --- | --- | --- | --- |
 | `Lead` | `generate_lead` | standard | After a 2xx response from `/api/contact-footer` or `/api/contact-page` | `content_name: "footer-form" \| "contacts-page"`, `content_category: "contact-form"`; Meta only: `options.userData` with browser-hashed `email`, `phone` (E.164) and `name` (→ Meta `fn`) |
 | `Contact` | `phone_click` / `email_click` | standard (Meta), custom (Google) | Click on any phone (`tel:`) or email (`mailto:`) CTA | `content_name: <surface>`; Meta only: `contact_method: "phone" \| "email"` |
-| `ViewContent` | `article_view` | standard (Meta), custom (Google) | Once per blog article page load | `content_ids: [post.path]`, `content_name: <localized title>`; Meta only: `content_type: "article"`, `content_category: "blog"` |
+| `ViewContent` | `article_view` | standard (Meta), custom (Google) | Once per blog article page load | `content_ids: [post.path]`, `content_name: <localized title>`, `content_type: "article"`, `content_category: <article topic>` |
+| `ViewContent` | `section_view` | standard (Meta), custom (Google) | Once per section when 50% of it is visible | `content_ids: ["<path>#<section>"]`, `content_name: <localized heading>`, `content_type: "product_group"`, `content_category: <section bucket>` |
 | `HeroCtaClick` | `hero_cta_click` | custom | Hero "consultation" button | `button_id: "hero-consultation"`, `section: "hero"` |
 | `NavClick` | `nav_click` | custom | Header, footer or mobile nav link | `nav_location: "header" \| "footer" \| "mobile"`, `item: <nav key>` |
+
+### Content taxonomy (ventilation / home-improvement niche)
+
+`content_type` is kept inside Meta's documented enum (`product` /
+`product_group`): a section is a group of service blocks → `product_group`, a
+blog article → `article` (descriptive, harmless without a catalog; `product`
+would be the enum-safe alternative). `content_category` is free-form, so the
+industry semantics live there. Definitions: `lib/signals/taxonomy.ts`.
+
+| `content_category` | Sections |
+| --- | --- |
+| `landing` | `home` |
+| `home_improvement` | `benefits` |
+| `ventilation_services` | `technology`, `services`, `additional-services` |
+| `company` | `about`, `why-choose-us` |
+| `customer_reviews` | `reviews` |
+| `faq` | `faq` |
+| `contact` | `contacts` |
+| `education` | `blog-list`, `related-articles` |
+
+Unknown/new `[data-section-view]` keys fall back to `landing`.
+
+| `content_category` | Article (`post.category`) |
+| --- | --- |
+| `natural_ventilation` | Natural ventilation vs. heat recovery |
+| `mold_humidity` | Fogged-up windows / condensation |
+| `ozone_treatment` | Ozone treatment |
+| `fresh_air` | Fresh air with closed windows |
+
+Both values are sent to Meta and mirrored into the Google payload for filtering
+in GTM/GA4.
 
 `Contact` sources: `hero-phone`, `navbar-phone`, `mobile-phone`, `mobile-email`,
 `footer-phone`, `footer-email`, `main-services-phone`, `technology-phone`,
@@ -59,8 +111,19 @@ configure triggers separately in each container's GTM workspace.
 
 `Content` events are fired from `components/signals/article-view.tsx`, a small
 client component; a ref guard prevents double-fire under React Strict Mode and
-on re-renders. The other click events come from `components/signals/tracked-link.tsx`
-and `components/signals/contact-link.tsx`, both client components.
+on re-renders. Section views come from `components/signals/section-view.tsx`,
+mounted once in the locale layout: it observes every `[data-section-view]`
+element with a single `IntersectionObserver` (threshold `0.5`), reads the
+localized heading from `data-section-title`, resolves `content_category` from
+`SECTION_CATEGORIES`, and fires both helpers once per `pathname:section` key.
+Sections opt in with those two data attributes on their
+`Container`; the observer re-scans on client-side navigation. A GTM **Custom
+Event** trigger named `section_view` must exist in the Devalon container
+`GTM-WLJ5FB72` (reading `__DS_G_DL`) or the Google copy never reaches GA4. This
+trigger is only for the Devalon container; the customer GTM container keeps its
+own triggers. The other click
+events come from `components/signals/tracked-link.tsx` and
+`components/signals/contact-link.tsx`, both client components.
 
 Every helper has a `google*` counterpart called from the same place, so both
 platforms see the same user action. `GOOGLE_EVENT_ALIASES` maps our two Meta
@@ -80,8 +143,17 @@ rather than sent under a trigger name that does not exist.
   them. The raw number in our own API payload is unchanged.
 - `ct` / `st` / `zp` / `country` matching fields are auto-filled by Devalon's
   worker from IP geo on every forwarded event; no application code is needed.
-- `autoConfig: false` stops Meta's automatic button/metadata collection, so the
-  explicit events above are the only ones counted.
+- `autoConfig: false` stops Meta's automatic button/metadata collection. The
+  2.0.1 page-level `ViewContent` on hard load is intentionally left enabled, so
+  a hard load can emit that automatic event in addition to the explicit ones.
+- Section views reuse Meta's standard `ViewContent`, so a single page can emit
+  several of them with distinct `content_ids` (`<path>#<section>`) and
+  industry-specific `content_category` values from `lib/signals/taxonomy.ts`.
+  `content_type` stays `product_group` (a section is a group of service blocks);
+  custom keys, if ever needed, belong in `custom_properties`. Every emit gets
+  its own `event_id` — no manual id is created. This means `ViewContent` no
+  longer represents one canonical content item per page — account for it when
+  optimizing conversions in Meta Events Manager.
 - `logs` in `lib/devalon.ts` is `true` only for `NODE_ENV === "development"`.
   With it on, every Meta and Google emit writes one console line; production
   stays quiet. A per-call `{ logs: true | false }` overrides the global flag.
@@ -119,8 +191,9 @@ requests, but it is abuse reduction, **not** authentication of individual events
 ## Verify
 
 1. `npm run build` and `npm run lint` pass.
-2. Meta Events Manager → Test Events shows `PageView`, `ViewContent`, `Contact`
-   and `Lead` with matching browser/CAPI `event_id`s (deduplicated).
+2. Meta Events Manager → Test Events shows `PageView`, the automatic hard-load
+   `ViewContent`, `Contact`, `Lead`, and the explicit article/section `ViewContent`
+   events, each with its own `event_id` and matching browser/CAPI copies.
 3. Submit both forms with valid data: confirmation appears and one `Lead` fires.
 4. In the HAR, the `signal.devalon.dev` POST must show `user_data` with 64-hex
    `email`, `phone` (hash of the `+373…` number) and `firstName` (hash of the
@@ -128,14 +201,21 @@ requests, but it is abuse reduction, **not** authentication of individual events
 5. `GET /api/signal-tkn` returns a three-part token for same-origin calls,
    403 for a foreign origin, and a generic 500 when the signing secret is absent.
 6. Click a phone/email CTA and a nav link: one `Contact` / `NavClick` fires.
-7. In the HAR, the `signal.devalon.dev` POST carries `Authorization: Bearer …`
+7. Scroll through the home page, the blog index and an article: each marked
+   section fires one `ViewContent` with `content_ids: ["<path>#<section>"]`,
+   `content_type: "product_group"` and the bucket from `SECTION_CATEGORIES`,
+   distinct from the automatic hard-load event,
+   and GTM Preview shows the matching `section_view` event in the Devalon
+   container's `__DS_G_DL`.
+8. In the HAR, the `signal.devalon.dev` POST carries `Authorization: Bearer …`
    with **no `jwt` field in the body** and no `403 jwt_*` response. Under
    `npm run dev`, the console shows `meta.emit(<name>) → Pixel <id> ✓` and
    `google.emit(<name>) → GTM ✓` for both providers, plus JWT refresh metadata;
    production and other environments stay console-quiet.
-8. A rendered page's HTML contains
-   `gtm.js?id=GTM-MZCPTKMG&l=__DS_G_DL` and the read-only `__DS_G_DL` bootstrap;
-   the Devalon snippet declares no `gtag`.
-9. A form submit / CTA click pushes `generate_lead` / `phone_click` into
+9. A rendered page's HTML contains the Devalon tag
+   `gtm.js?id=GTM-WLJ5FB72&l=__DS_G_DL` and the read-only `__DS_G_DL` bootstrap;
+   the Devalon snippet declares no `gtag`. The customer container
+   (`GTM-5T8B6F5N`) remains on `window.dataLayer` and is unchanged.
+10. A form submit / CTA click pushes `generate_lead` / `phone_click` into
    `__DS_G_DL` (no `user_data`, no `event_id`), while the legacy container still
    receives `lead_form_submit` / `phone_click` via `dataLayer`.

@@ -1,4 +1,5 @@
 import { articlePaths, routing, type LocalizedPath } from "@/i18n/routing";
+import type { ArticleCategory } from "@/lib/signals/taxonomy";
 
 export type Locale = (typeof routing.locales)[number];
 
@@ -48,6 +49,8 @@ export type BlogPost = {
   readMinutes: number;
   /** Vertical crop focus for the cover image. */
   imagePosition: "top" | "center" | "bottom";
+  /** Industry topic used as ViewContent `content_category`. */
+  category: ArticleCategory;
   translations: Record<Locale, BlogTranslation>;
 };
 
@@ -59,6 +62,7 @@ export const blogPosts: BlogPost[] = [
     date: "14.11.2026",
     readMinutes: 5,
     imagePosition: "center",
+    category: "natural_ventilation",
     translations: {
       en: {
         metaTitle: "Natural Ventilation or a Recuperator? Choosing in Moldova",
@@ -406,6 +410,7 @@ export const blogPosts: BlogPost[] = [
     date: "14.11.2026",
     readMinutes: 3,
     imagePosition: "center",
+    category: "mold_humidity",
     translations: {
       en: {
         metaTitle: "Why Windows Fog Up in Winter — and How Ventilation Helps",
@@ -568,6 +573,7 @@ export const blogPosts: BlogPost[] = [
     date: "14.11.2026",
     readMinutes: 2,
     imagePosition: "center",
+    category: "ozone_treatment",
     translations: {
       en: {
         metaTitle: "Ozone Treatment: When It Helps and How the Process Works",
@@ -712,6 +718,7 @@ export const blogPosts: BlogPost[] = [
     date: "14.11.2026",
     readMinutes: 3,
     imagePosition: "top",
+    category: "fresh_air",
     translations: {
       en: {
         metaTitle: "Fresh Air with Closed Windows: Ventilating in Winter",

@@ -20,12 +20,13 @@ const navItems = [
 ] as const;
 
 const GOOGLE_BUSINESS_URL = "https://share.google/AF6c7f51gI1Ey0OyM";
+const FACEBOOK_URL = "https://www.facebook.com/VentPrime";
 const GOOGLE_MAPS_URL = "https://maps.app.goo.gl/xzNa6fSxmFZTaM9TA";
 
 const socials = [
-  { key: "facebook", x: "0", width: "24px" },
-  { key: "instagram", x: "37px", width: "26px" },
-  { key: "youtube", x: "75px", width: "30px" },
+  { key: "facebook", x: "0", width: "24px", href: FACEBOOK_URL, label: "Facebook" },
+  { key: "instagram", x: "37px", width: "26px", href: GOOGLE_BUSINESS_URL, label: "Google" },
+  { key: "youtube", x: "75px", width: "30px", href: GOOGLE_BUSINESS_URL, label: "Google" },
 ] as const;
 
 function Contacts({ className }: { className?: string }) {
@@ -109,10 +110,10 @@ function Socials({ className }: { className?: string }) {
         {socials.map((social) => (
           <a
             key={social.key}
-            href={GOOGLE_BUSINESS_URL}
+            href={social.href}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="VentPrime on Google"
+            aria-label={`VentPrime on ${social.label}`}
             className="absolute inset-y-0"
             style={{ left: social.x, width: social.width }}
           />

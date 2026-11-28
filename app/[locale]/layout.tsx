@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Geist, IBM_Plex_Sans, Inter, Manrope } from "next/font/google";
 import localFont from "next/font/local";
@@ -12,6 +13,7 @@ import { Footer } from "@/components/layout/footer";
 import { SmoothScroll } from "@/components/layout/smooth-scroll";
 import { JsonLd } from "@/components/seo/json-ld";
 import { JwtProvider } from "@/components/signals/jwt-provider";
+import { SectionView } from "@/components/signals/section-view";
 import { devalonSignalGoogle, devalonSignalMeta } from "@/lib/devalon";
 import { pageMetadata, site, siteUrl } from "@/lib/seo";
 import { siteJsonLd } from "@/lib/structured-data";
@@ -154,6 +156,9 @@ export default async function LocaleLayout({ children, params }: Props) {
         <JwtProvider />
         <JsonLd value={siteJsonLd(locale, t("homeDescription"), services)} />
         <NextIntlClientProvider>
+          <Suspense fallback={null}>
+            <SectionView />
+          </Suspense>
           <SmoothScroll>
             <Navbar />
             {children}

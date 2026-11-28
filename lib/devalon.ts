@@ -17,6 +17,10 @@ export const devalonSignalMeta = {
   // Explicit signal.meta.emit() calls are the source of truth; avoid Meta's automatic
   // button/metadata collection so events are not counted twice.
   autoConfig: false,
+  // 2.0.1: keep the SDK's page-level ViewContent on hard load. It is separate
+  // from the article/section ViewContent events we emit explicitly — the SDK
+  // assigns each emit its own event_id, so they are reported independently.
+  auto_view_content: true,
 } satisfies devalon_signal_meta;
 
 /**

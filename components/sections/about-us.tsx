@@ -47,7 +47,13 @@ function AboutUs() {
   ));
 
   return (
-    <Container id="about" bgColor="grey" height="auto">
+    <Container
+      id="about"
+      data-section-view="about"
+      data-section-title={t("title")}
+      bgColor="grey"
+      height="auto"
+    >
       <div className="flex flex-col justify-center py-[50px] sm:py-[40px] md:py-[44px] lg:py-[80px] xl:py-[80px] 2xl:py-[80px] max-[390px]:py-8">
         <div className="flex flex-col gap-2 lg:flex-row lg:gap-[112px] xl:gap-[112px]">
           {/* Left side (desktop) / interleaved (mobile) */}

@@ -67,7 +67,12 @@ export default async function BlogsPage({ params }: Props) {
       <JsonLd value={blogIndexJsonLd(locale, blogPosts, t("blog"))} />
       <DevalonCredit locale={locale} path="/blogs" />
       <h1 className="sr-only">{t("blog")}</h1>
-      <Container bgColor="white" height="auto">
+      <Container
+        data-section-view="blog-list"
+        data-section-title={t("blog")}
+        bgColor="white"
+        height="auto"
+      >
         <div className="pt-[calc(var(--navbar-height,70px)_+_20px)] pb-[20px] sm:pt-[calc(var(--navbar-height,70px)_+_24px)] sm:pb-[24px] md:pt-[calc(var(--navbar-height,70px)_+_28px)] md:pb-[30px] lg:pt-[calc(var(--navbar-height,70px)_+_30px)] max-[390px]:pt-[84px] max-[390px]:pb-4">
           <div className="flex items-center gap-[8px] max-[390px]:gap-1.5">
             <BlogBackLink href="/" label={tb("back")} />

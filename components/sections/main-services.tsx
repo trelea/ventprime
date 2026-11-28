@@ -41,7 +41,13 @@ function MainServices() {
   ));
 
   return (
-    <Container id="services" bgColor="white" height="auto">
+    <Container
+      id="services"
+      data-section-view="services"
+      data-section-title={t("title")}
+      bgColor="white"
+      height="auto"
+    >
       <div className="flex flex-col justify-center pt-[50px] pb-[30px] sm:pt-[60px] sm:pb-[36px] md:pt-[80px] md:pb-[42px] lg:pt-[100px] lg:pb-[48px] xl:pt-[125px] xl:pb-[54px] 2xl:pt-[150px] 2xl:pb-[60px] max-[390px]:pt-8 max-[390px]:pb-6">
         <div className="flex flex-col gap-5 lg:flex-row lg:gap-12 xl:gap-16">
           {/* Left side (desktop) / interleaved (mobile) */}

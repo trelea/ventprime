@@ -7,6 +7,7 @@ import {
   type devalon_signal_event,
   type devalon_user_data,
 } from "@devalon.dev/credits/signals";
+import type { ArticleCategory, SectionCategory } from "@/lib/signals/taxonomy";
 
 export type LeadForm = "footer-form" | "contacts-page";
 export type ContactMethod = "phone" | "email";
@@ -51,21 +52,63 @@ function createSignals(locale: string) {
     },
 
     /** Blog article view — content_ids is the Meta key ViewContent expects. */
-    viewContent(path: string, title: string): devalon_signal_event {
+    viewContent(
+      path: string,
+      title: string,
+      category: ArticleCategory,
+    ): devalon_signal_event {
       return signal.meta.emit("ViewContent", {
         content_ids: [path],
         content_type: "article",
         content_name: title,
-        content_category: "blog",
+        content_category: category,
         locale,
       });
     },
 
     /** Google copy of the article view. */
-    googleViewContent(path: string, title: string): void {
+    googleViewContent(
+      path: string,
+      title: string,
+      category: ArticleCategory,
+    ): void {
       signal.google.emit("article_view", {
         content_ids: [path],
         content_name: title,
+        content_category: category,
+        content_type: "article",
+        locale,
+      });
+    },
+
+    /** Section view — ViewContent keyed by path + section anchor. */
+    viewSection(
+      path: string,
+      section: string,
+      title: string,
+      category: SectionCategory,
+    ): devalon_signal_event {
+      return signal.meta.emit("ViewContent", {
+        content_ids: [`${path}#${section}`],
+        content_type: "product_group",
+        content_name: title,
+        content_category: category,
+        locale,
+      });
+    },
+
+    /** Google copy of the section view. Needs a `section_view` GTM trigger. */
+    googleViewSection(
+      path: string,
+      section: string,
+      title: string,
+      category: SectionCategory,
+    ): void {
+      signal.google.emit("section_view", {
+        content_ids: [`${path}#${section}`],
+        content_name: title,
+        content_category: category,
+        content_type: "product_group",
         locale,
       });
     },
