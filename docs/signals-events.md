@@ -2,7 +2,7 @@
 
 Meta tracking goes through `signal.meta.emit()` and Google tracking through
 `signal.google.emit()` from `@devalon.dev/credits/signals`
-(`@devalon.dev/credits@2.0.2`). `signal` is a namespace object; the two emitters
+(`@devalon.dev/credits@2.0.3`). `signal` is a namespace object; the two emitters
 are independent and names/params are never translated between them. There is no
 Graph API code in this repository: the package forwards every Meta event to
 `signal.devalon.dev/{pixel_id}/signals` via `fetch(..., keepalive: true)`, with
@@ -47,6 +47,22 @@ and memory on logout or consent withdrawal. The SDK also exports
 for apps that want to seed or inspect the cookie themselves — we do not use
 them; matching data is captured only on a successful form submit.
 
+Since 2.0.3 the SDK also generates a raw visitor `external_id` on the first
+visit and stores it in a host-only `_dv_eid` cookie (`Path=/`, 1 year,
+`SameSite=Lax`, `Secure` on HTTPS). Unlike `_dv_ud`, this cookie holds a
+non-PII UUID verbatim — Meta accepts `external_id` unhashed and hashes it
+itself, and both the Pixel and CAPI copies carry the exact same string. The
+automatic value is sent on every event, including the inline SSR bootstrap's
+best-effort `ViewContent`. A caller-supplied `externalId` always wins and is
+persisted in its place; `hash_meta_user_data()` now passes `externalId`
+through unchanged instead of hashing it. Opt out with
+`auto_external_id: false` in `meta` config (default `true` here); clear both
+cookie and memory with `clear_external_id()` on logout or consent withdrawal.
+The SDK also exports `get_or_create_external_id()`, `read_external_id()`,
+`remember_external_id()` and `EXTERNAL_ID_COOKIE` for apps that want to seed or
+inspect the id themselves — we do not use them; the visitor id is generated
+automatically. The Meta bridge publishes the flag as `__DS_M_AEID`.
+
 Since 1.1.6 the same `<DevalonSignal>` loader also injects Google Tag Manager
 (`google={devalonSignalGoogle}`, container `GTM-WLJ5FB72` in `lib/devalon.ts`).
 Since 1.1.7 the container is bound to a private, read-only layer; in 2.0.0 it
@@ -60,7 +76,8 @@ in 2.0.0; config now uses opaque read-only `__DS_M_*` / `__DS_G_*` keys. Since
 2.0.1 the Meta bridge also publishes `__DS_M_AVC` (the serialized
 `auto_view_content`) and a writable `__DS_M_AVC_STATE` guard that stops the
 automatic event from firing twice on one hard load; 2.0.2 adds `__DS_M_RUD`
-for the `remember_user_data` flag. Only this Devalon container
+for the `remember_user_data` flag and 2.0.3 adds `__DS_M_AEID` for the
+`auto_external_id` flag. Only this Devalon container
 is configured through `devalonSignalGoogle`; the customer container below is
 left untouched.
 
@@ -72,7 +89,8 @@ configure triggers separately in each container's GTM workspace.
  Loader: `<DevalonSignal meta={devalonSignalMeta} google={devalonSignalGoogle} />`
  in `app/[locale]/layout.tsx`.
  Config: `lib/devalon.ts` — pixel ID, `autoConfig: false`,
- `auto_view_content: true`, `remember_user_data: true`, Devalon GTM ID, and
+ `auto_view_content: true`, `remember_user_data: true`,
+`auto_external_id: true`, Devalon GTM ID, and
  `logs: devalonLogs`. Since 2.0.0
  `logs` replaces `debug`; it is `true` only when
  `NODE_ENV === "development"` (via the shared `devalonLogs` flag) and `false`
@@ -86,7 +104,7 @@ configure triggers separately in each container's GTM workspace.
 
 | Meta event | Google event | Type | Trigger | Payload (beyond `locale`) |
 | --- | --- | --- | --- | --- |
-| `Lead` | `generate_lead` | standard | After a 2xx response from `/api/contact-footer` or `/api/contact-page` | `content_name: "footer-form" \| "contacts-page"`, `content_category: "contact-form"`; Meta only: `options.userData` with browser-hashed `email`, `phone` (E.164) and `name` (→ Meta `fn`) |
+| `Lead` | `generate_lead` | standard | After a 2xx response from `/api/contact-footer` or `/api/contact-page` | `content_name: "footer-form" \| "contacts-page"`, `content_category: "contact-form"`; Meta only: `options.userData` with browser-hashed `email`, `phone` (E.164) and `name` (→ Meta `fn`/`ln`, split when multi-token) |
 | `Contact` | `phone_click` / `email_click` | standard (Meta), custom (Google) | Click on any phone (`tel:`) or email (`mailto:`) CTA | `content_name: <surface>`; Meta only: `contact_method: "phone" \| "email"` |
 | `ViewContent` | `article_view` | standard (Meta), custom (Google) | Once per blog article page load | `content_ids: [post.path]`, `content_name: <localized title>`, `content_type: "article"`, `content_category: <article topic>` |
 | `ViewContent` | `section_view` | standard (Meta), custom (Google) | Once per section when 50% of it is visible | `content_ids: ["<path>#<section>"]`, `content_name: <localized heading>`, `content_type: "product_group"`, `content_category: <section bucket>` |
@@ -218,7 +236,8 @@ requests, but it is abuse reduction, **not** authentication of individual events
 3. Submit both forms with valid data: confirmation appears and one `Lead` fires.
 4. In the HAR, the `signal.devalon.dev` POST must show `user_data` with 64-hex
    `email`, `phone` (hash of the `+373…` number) and `firstName` (hash of the
-   submitted name) — never raw values.
+   submitted name, plus `lastName` when the name has multiple tokens) — never
+   raw values. It may also carry a raw `externalId` from the `_dv_eid` cookie.
 5. `GET /api/signal-tkn` returns a three-part token for same-origin calls,
    403 for a foreign origin, and a generic 500 when the signing secret is absent.
 6. Click a phone/email CTA and a nav link: one `Contact` / `NavClick` fires.
@@ -241,5 +260,6 @@ requests, but it is abuse reduction, **not** authentication of individual events
    `__DS_G_DL` (no `user_data`, no `event_id`), while the legacy container still
    receives `lead_form_submit` / `phone_click` via `dataLayer`.
 11. After a successful form submit, the `_dv_ud` cookie contains only 64-hex
-    hashes (no raw email/phone/name), and a later section `ViewContent` POST
-    carries the same `user_data` as the `Lead` event.
+    hashes (no raw email/phone/name and no `externalId`), `_dv_eid` holds a
+    raw visitor id, and a later section `ViewContent` POST carries the same
+    `user_data` (including `externalId`) as the `Lead` event.

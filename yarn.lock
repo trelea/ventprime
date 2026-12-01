@@ -294,10 +294,10 @@
     reselect "^5.3.0"
     use-sync-external-store "^1.7.0"
 
-"@devalon.dev/credits@^2.0.0":
-  version "2.0.0"
-  resolved "https://registry.npmjs.org/@devalon.dev/credits/-/credits-2.0.0.tgz"
-  integrity sha512-GVI2l3XeycslnfJWR8/cspW/oRzHCcCqT8XW0eWnJBHyQpUWK11Dm113eZtcgfcw780RT8VSnWa1sRWBU02ynQ==
+"@devalon.dev/credits@^2.0.3":
+  version "2.0.3"
+  resolved "https://registry.yarnpkg.com/@devalon.dev/credits/-/credits-2.0.3.tgz#e088e2522a35ba1722801c9c03b1099d7f0f99a6"
+  integrity sha512-q8JrhZ5JIegSllrCSlF2oNVxwn3PDwZme5e5e37wJwz9EWzClTlXC75gh4/Tq5m8ZO0r9uuZgc8ID2eLU2hi/Q==
 
 "@dotenvx/dotenvx@^1.48.4":
   version "1.75.1"

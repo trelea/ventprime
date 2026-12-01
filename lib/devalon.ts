@@ -25,6 +25,10 @@ export const devalonSignalMeta = {
   // ViewContent events via the host-only `_dv_ud` cookie, improving Event
   // Match Quality without sending raw PII or changing our event payloads.
   remember_user_data: true,
+  // 2.0.3: generate and reuse a raw visitor `external_id` in the host-only
+  // `_dv_eid` cookie (1 year) and send it on every event. Improves Event
+  // Match Quality further; Meta hashes it itself. Opt out with `false`.
+  auto_external_id: true,
 } satisfies devalon_signal_meta;
 
 /**
