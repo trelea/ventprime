@@ -104,7 +104,7 @@ function Hero() {
             <Button
               render={
                 <ContactLink
-                  href="tel:+37379717214"
+                  href="tel:+37368487322"
                   aria-label={t("cta.call")}
                   source="hero-phone"
                 />

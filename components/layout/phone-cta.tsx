@@ -17,7 +17,7 @@ function PhoneCta({ source = "navbar-phone" }: PhoneCtaProps) {
 
   return (
     <Button
-      render={<a href="tel:+37379717214" aria-label={t("call")} />}
+      render={<a href="tel:+37368487322" aria-label={t("call")} />}
       nativeButton={false}
       onClick={() => {
         trackPhoneClick(source);

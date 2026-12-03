@@ -86,8 +86,8 @@ export function EmailLayout({ locale, preview, copy, children }: EmailLayoutProp
             </Row>
 
             <Text className="mb-0 mt-3">
-              <Link href="tel:+37379717214" className="text-brand no-underline">
-                +373 79 717 214
+              <Link href="tel:+37368487322" className="text-brand no-underline">
+                +373 68 487 322
               </Link>
               {" · "}
               <Link href="mailto:contact@ventprime.md" className="text-brand no-underline">

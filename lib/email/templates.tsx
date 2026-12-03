@@ -70,8 +70,8 @@ export async function renderConfirmationEmail(input: ConfirmationInput): Promise
       <Text className="mb-0 mt-3 text-[15px] leading-6 text-ink">{copy.confirmationBody}</Text>
       <Text className="mb-0 mt-6 text-[13px] leading-6 text-muted">
         {copy.needHelp}{" "}
-        <Link href="tel:+37379717214" className="text-brand no-underline">
-          +373 79 717 214
+        <Link href="tel:+37368487322" className="text-brand no-underline">
+          +373 68 487 322
         </Link>
         {" · "}
         <Link href="mailto:contact@ventprime.md" className="text-brand no-underline">

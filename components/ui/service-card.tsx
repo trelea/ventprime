@@ -43,7 +43,7 @@ function ServiceCard({
           render={
             isGreen ? (
               <ContactLink
-                href="tel:+37379717214"
+                href="tel:+37368487322"
                 aria-label={ctaLabel}
                 source={source ? `service-${source}` : "service-phone"}
               />

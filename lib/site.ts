@@ -9,7 +9,7 @@ export const businessEntityId = `${siteUrl}/#business`;
 /** Brand constants shared by metadata, structured data and the Devalon credit. */
 export const site = {
   name: "VentPrime",
-  phone: "+37379717214",
+  phone: "+37368487322",
   email: "contact@ventprime.md",
   street: "33/2 Nicolae Zelinski St.",
   city: "Chișinău",
