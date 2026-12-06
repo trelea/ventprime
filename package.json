@@ -12,7 +12,8 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
-    "@devalon.dev/credits": "^2.0.3",
+    "@devalon.dev/credits": "^2.1.0",
+    "capi-param-builder-nodejs": "^1.3.2",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "embla-carousel-autoplay": "^8.6.0",

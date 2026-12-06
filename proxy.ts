@@ -1,4 +1,5 @@
 import { withDevalonHeaders } from "@devalon.dev/credits/next";
+import { with_devalon_meta_params } from "@devalon.dev/credits/next/meta-param-builder";
 import createMiddleware from "next-intl/middleware";
 import type { NextRequest } from "next/server";
 import { devalonCredit } from "@/lib/devalon";
@@ -13,7 +14,16 @@ export default function proxy(request: NextRequest) {
     routing.locales.find((candidate) => candidate === segment) ??
     routing.defaultLocale;
 
-  return withDevalonHeaders(response, { ...devalonCredit, locale });
+  const withHeaders = withDevalonHeaders(response, {
+    ...devalonCredit,
+    locale,
+  });
+
+  // Set Meta _fbc/_fbp on the response (including locale redirects) so the
+  // fbclid from ad landings is not lost before the page/Pixel loads.
+  return with_devalon_meta_params(withHeaders, request, {
+    domains: ["ventprime.md"],
+  });
 }
 
 export const config = {

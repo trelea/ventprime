@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
     agentFeedback: true,
     globalNotFound: true,
   },
+  // Required by @devalon.dev/credits/next/meta-param-builder (Node-only).
+  serverExternalPackages: ["capi-param-builder-nodejs"],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

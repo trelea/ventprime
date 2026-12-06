@@ -2,7 +2,7 @@
 
 Meta tracking goes through `signal.meta.emit()` and Google tracking through
 `signal.google.emit()` from `@devalon.dev/credits/signals`
-(`@devalon.dev/credits@2.0.3`). `signal` is a namespace object; the two emitters
+(`@devalon.dev/credits@2.1.0`). `signal` is a namespace object; the two emitters
 are independent and names/params are never translated between them. There is no
 Graph API code in this repository: the package forwards every Meta event to
 `signal.devalon.dev/{pixel_id}/signals` via `fetch(..., keepalive: true)`, with
@@ -17,7 +17,12 @@ adds `fbc` to every payload. An existing cookie is reused and is not rewritten
 unless the click ID actually changes; no application code is involved. Since
 2.0.1 the inline Pixel bootstrap captures the click ID on a hard load even when
 no event fires on the landing page, so a later click on an ad still attributes
-correctly.
+correctly. Since 2.1.0 the browser SDK also auto-loads Meta's official
+`meta-capi-param-builder-clientjs` to capture/write `_fbc` and `_fbp` (with
+Meta's appendix) and `proxy.ts` applies `with_devalon_meta_params`
+(`@devalon.dev/credits/next/meta-param-builder`, Node runtime) to locale
+redirect responses for `ventprime.md`, so ad click IDs survive next-intl
+redirects before the page/Pixel loads.
 
 Since 2.0.1 `meta` also accepts `auto_view_content` (`true` by default, an object
 sent verbatim, or `false` to disable). The default fires one page-level
