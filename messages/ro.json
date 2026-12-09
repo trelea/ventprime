@@ -333,5 +333,10 @@
     "description": "Pagina pe care o căutați nu există sau a fost mutată.",
     "backHome": "Înapoi la pagina principală",
     "readBlog": "Citiți blogul"
+  },
+  "Legal": {
+    "privacy": "Politica de confidențialitate",
+    "terms": "Termeni și condiții",
+    "cookies": "Politica de cookie-uri"
   }
 }

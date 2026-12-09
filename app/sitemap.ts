@@ -34,6 +34,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     // Home and blog index have no versioned content date, so no fake lastmod.
     entries.push(localizedEntry("/", locale));
     entries.push(localizedEntry("/blogs", locale));
+    entries.push(localizedEntry("/privacy", locale));
+    entries.push(localizedEntry("/terms", locale));
+    entries.push(localizedEntry("/cookies", locale));
 
     for (const post of blogPosts) {
       entries.push(

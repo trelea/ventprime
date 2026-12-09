@@ -43,6 +43,21 @@ export const routing = defineRouting({
       ru: "/blogi/svezhiy-vozdukh-pri-zakrytykh-oknakh",
       en: "/blogs/fresh-air-with-closed-windows",
     },
+    "/privacy": {
+      ro: "/confidentialitate",
+      ru: "/politika-konfidencialnosti",
+      en: "/privacy-policy",
+    },
+    "/terms": {
+      ro: "/termeni-si-conditii",
+      ru: "/usloviya-ispolzovaniya",
+      en: "/terms",
+    },
+    "/cookies": {
+      ro: "/politica-cookie",
+      ru: "/politika-cookie",
+      en: "/cookie-policy",
+    },
   },
 });
 
