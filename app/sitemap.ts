@@ -37,6 +37,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     entries.push(localizedEntry("/privacy", locale));
     entries.push(localizedEntry("/terms", locale));
     entries.push(localizedEntry("/cookies", locale));
+    entries.push(localizedEntry("/data-deletion", locale));
 
     for (const post of blogPosts) {
       entries.push(

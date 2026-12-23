@@ -58,6 +58,11 @@ export const routing = defineRouting({
       ru: "/politika-cookie",
       en: "/cookie-policy",
     },
+    "/data-deletion": {
+      ro: "/stergerea-datelor",
+      ru: "/udalenie-dannyh",
+      en: "/data-deletion",
+    },
   },
 });
 
